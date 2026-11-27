@@ -2,8 +2,7 @@ package com.example.ataprial.data.session
 
 object SessionManager {
 
-    var token: String? = null
-        private set
+    private var token: String? = null
 
     fun guardarToken(nuevoToken: String) {
         token = nuevoToken
