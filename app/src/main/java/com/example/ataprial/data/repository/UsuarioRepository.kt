@@ -3,6 +3,7 @@ package com.example.ataprial.data.repository
 import com.example.ataprial.data.remote.RetrofitClient
 import com.example.ataprial.data.remote.UsuarioApi
 import com.example.ataprial.data.remote.dto.LoginRequest
+import com.example.ataprial.data.remote.dto.UsuarioResponse
 import com.example.ataprial.data.session.SessionManager
 
 class UsuarioRepository {
@@ -13,7 +14,7 @@ class UsuarioRepository {
     suspend fun login(
         correo: String,
         clave: String
-    ): Boolean {
+    ): UsuarioResponse? {
 
         val response = api.login(
             LoginRequest(correo, clave)
@@ -21,14 +22,14 @@ class UsuarioRepository {
 
         if (response.isSuccessful) {
 
-            val token = response.body()?.token
+            val datos = response.body()
 
-            if (!token.isNullOrBlank()) {
-                SessionManager.guardarToken(token)
-                return true
+            if (datos != null && datos.token.isNotBlank()) {
+                SessionManager.guardarToken(datos.token)
+                return datos.usuario
             }
         }
 
-        return false
+        return null
     }
 }
