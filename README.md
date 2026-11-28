@@ -1,6 +1,16 @@
 # ATAPRIAL - Aplicación Móvil
 
 Aplicación Android para la administración de granjas avícolas y el monitoreo de las condiciones ambientales de sus galpones.
+## Integrantes
+
+- Benjamín Antileo Pozo
+- [Nombre completo de tu compañero]
+
+## Asignatura
+
+- Desarrollo de Aplicaciones Móviles (DSY1105)
+- Duoc UC
+- Evaluación Parcial 4
 
 ## Descripción
 
