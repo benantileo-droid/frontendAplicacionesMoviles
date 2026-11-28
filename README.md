@@ -316,6 +316,13 @@ Las comunicaciones HTTP locales permiten conectar el emulador con el backend. Pa
 
 ![Tablero Trello](evidencias/trello.png)
 
+## Descarga de la aplicación
+
+La aplicación ATAPRIAL dispone de un APK firmado,
+listo para instalar y ejecutar en Android.
+
+[Descargar APK firmado](entrega/app-release.apk)
+
 ## Proyecto académico
 
 ATAPRIAL - Desarrollo de Aplicaciones Móviles.
