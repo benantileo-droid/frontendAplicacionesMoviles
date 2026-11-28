@@ -4,7 +4,7 @@ Aplicación Android para la administración de granjas avícolas y el monitoreo 
 ## Integrantes
 
 - Benjamín Antileo Pozo
-- [Nombre completo de tu compañero]
+- Matias Caro Bustos
 
 ## Asignatura
 
