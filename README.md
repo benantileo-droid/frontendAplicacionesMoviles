@@ -282,6 +282,40 @@ El proyecto fue desarrollado para un entorno académico.
 
 Las comunicaciones HTTP locales permiten conectar el emulador con el backend. Para un entorno productivo se recomienda utilizar HTTPS y una configuración segura de infraestructura.
 
+## Evidencias del proyecto
+
+### APK firmado y llave JKS
+
+![APK firmado y JKS](evidencias/apk-firmado.png)
+
+### Pruebas unitarias de Android
+
+![123 pruebas aprobadas](evidencias/pruebas-android.png)
+
+### Cobertura de Android
+
+![Cobertura Android](evidencias/cobertura-android.png)
+
+### Cobertura del microservicio de Usuarios
+
+![Usuarios](evidencias/cobertura-usuarios.png)
+
+### Cobertura del microservicio de Granjas
+
+![Granjas](evidencias/cobertura-granjas.png)
+
+### Cobertura del microservicio de Galpones
+
+![Galpones](evidencias/cobertura-galpones.png)
+
+### Cobertura del microservicio de Medición
+
+![Medicion](evidencias/cobertura-medicion.png)
+
+### Planificación y trabajo colaborativo
+
+![Tablero Trello](evidencias/trello.png)
+
 ## Proyecto académico
 
 ATAPRIAL - Desarrollo de Aplicaciones Móviles.
