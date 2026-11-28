@@ -1,6 +1,16 @@
 # ATAPRIAL - Aplicación Móvil
 
 Aplicación Android para la administración de granjas avícolas y el monitoreo de las condiciones ambientales de sus galpones.
+## Integrantes
+
+- Benjamín Antileo Pozo
+- Matias Caro Bustos
+
+## Asignatura
+
+- Desarrollo de Aplicaciones Móviles (DSY1105)
+- Duoc UC
+- Evaluación Parcial 4
 
 ## Descripción
 
@@ -109,6 +119,19 @@ Sitio oficial:
 https://open-meteo.com/
 
 La API externa utiliza un cliente Retrofit independiente y no recibe el token JWT de los microservicios propios.
+### Endpoint de Open-Meteo
+
+- Método HTTP: GET
+- URL base: https://api.open-meteo.com/
+- Endpoint: /v1/forecast
+
+La información obtenida corresponde a las condiciones
+meteorológicas de Melipilla y se visualiza en la pantalla
+principal de la aplicación.
+
+La conexión se realiza mediante Retrofit y OkHttp,
+utilizando un cliente independiente de los microservicios
+propios, sin enviar el token JWT a la API externa.
 
 ## Seguridad
 
@@ -258,6 +281,40 @@ El archivo JKS y sus contraseñas se mantienen fuera del repositorio por segurid
 El proyecto fue desarrollado para un entorno académico.
 
 Las comunicaciones HTTP locales permiten conectar el emulador con el backend. Para un entorno productivo se recomienda utilizar HTTPS y una configuración segura de infraestructura.
+
+## Evidencias del proyecto
+
+### APK firmado y llave JKS
+
+![APK firmado y JKS](evidencias/apk-firmado.png)
+
+### Pruebas unitarias de Android
+
+![123 pruebas aprobadas](evidencias/pruebas-android.png)
+
+### Cobertura de Android
+
+![Cobertura Android](evidencias/cobertura-android.png)
+
+### Cobertura del microservicio de Usuarios
+
+![Usuarios](evidencias/cobertura-usuarios.png)
+
+### Cobertura del microservicio de Granjas
+
+![Granjas](evidencias/cobertura-granjas.png)
+
+### Cobertura del microservicio de Galpones
+
+![Galpones](evidencias/cobertura-galpones.png)
+
+### Cobertura del microservicio de Medición
+
+![Medicion](evidencias/cobertura-medicion.png)
+
+### Planificación y trabajo colaborativo
+
+![Tablero Trello](evidencias/trello.png)
 
 ## Proyecto académico
 
