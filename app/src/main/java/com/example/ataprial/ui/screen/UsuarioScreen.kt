@@ -7,7 +7,6 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.widget.Toast
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,9 +21,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -36,8 +32,6 @@ import androidx.compose.ui.unit.sp
 import com.example.ataprial.data.model.TipoUsuario
 import com.example.ataprial.data.model.Usuario
 import com.example.ataprial.ui.viewmodel.UsuarioViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,8 +49,8 @@ fun UsuarioScreen(
 
 
     LaunchedEffect(usuarioLogueado) {
-        if (usuarioLogueado == null) {
-            onCerrarSesion()
+        if (usuarioLogueado?.rol == TipoUsuario.JEFATURA) {
+            viewModel.cargarUsuarios()
         }
     }
 
@@ -175,35 +169,37 @@ fun UsuarioScreen(
             )
 
             // CAMPO: Selector de Categoría / Rol
-            ExposedDropdownMenuBox(
-                expanded = menuExpandido,
-                onExpandedChange = { menuExpandido = !menuExpandido }
-            ) {
-                OutlinedTextField(
-                    value = estado.rol,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Categoría / Rol") },
-                    isError = estado.errores.rol != null,
-                    supportingText = { estado.errores.rol?.let { Text(it) } },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuExpandido) },
-                    modifier = Modifier
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth()
-                )
-
-                ExposedDropdownMenu(
+            if (!ocultarFiltroOSesion) {
+                ExposedDropdownMenuBox(
                     expanded = menuExpandido,
-                    onDismissRequest = { menuExpandido = false }
+                    onExpandedChange = { menuExpandido = !menuExpandido }
                 ) {
-                    TipoUsuario.entries.forEach { tipo ->
-                        DropdownMenuItem(
-                            text = { Text(tipo.name) },
-                            onClick = {
-                                viewModel.onRolChange(tipo.name)
-                                menuExpandido = false
-                            }
-                        )
+                    OutlinedTextField(
+                        value = estado.rol,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Categoría / Rol") },
+                        isError = estado.errores.rol != null,
+                        supportingText = { estado.errores.rol?.let { Text(it) } },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuExpandido) },
+                        modifier = Modifier
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = menuExpandido,
+                        onDismissRequest = { menuExpandido = false }
+                    ) {
+                        TipoUsuario.entries.forEach { tipo ->
+                            DropdownMenuItem(
+                                text = { Text(tipo.name) },
+                                onClick = {
+                                    viewModel.onRolChange(tipo.name)
+                                    menuExpandido = false
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -213,33 +209,36 @@ fun UsuarioScreen(
             // BOTÓN: Registrar Usuario / Crear cuenta
             Button(
                 onClick = {
-                    if (viewModel.registrarUsuario()) {
-                        Toast.makeText(context, "¡Usuario registrado exitosamente!", Toast.LENGTH_SHORT).show()
-                        if (ocultarFiltroOSesion) {
+                    viewModel.registrarUsuario { exito, mensaje ->
+                        Toast.makeText(context, mensaje, Toast.LENGTH_SHORT).show()
+                        if (exito && ocultarFiltroOSesion) {
                             onCerrarSesion()
                         }
-                    } else {
-                        Toast.makeText(context, "Por favor revise los campos", Toast.LENGTH_SHORT).show()
                     }
                 },
+                enabled = !viewModel.cargandoOperacion,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Text(if (ocultarFiltroOSesion) "Crear Cuenta e Iniciar Sesión" else "Registrar Usuario")
+                Text(when {
+                    viewModel.cargandoOperacion -> "Guardando..."
+                    ocultarFiltroOSesion -> "Crear cuenta"
+                    else -> "Registrar Usuario"
+                })
             }
 
             Spacer(modifier = Modifier.height(20.dp))
         }
 
         // CONTROL DE PERMISOS PARA LA LISTA INFERIOR
-        if (usuarioLogueado != null && rolActivo == TipoUsuario.OPERARIO) {
+        if (usuarioLogueado != null && rolActivo != TipoUsuario.JEFATURA) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Área de Operario:\nNo tienes permisos para gestionar o ver cuentas globales.",
+                    text = "Área de ${rolActivo.name}:\nNo tienes permisos para gestionar o ver cuentas globales.",
                     color = Color.Gray,
                     fontSize = 16.sp
                 )
@@ -252,21 +251,31 @@ fun UsuarioScreen(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
+            viewModel.mensajeError?.let { mensaje ->
+                Text(mensaje, color = MaterialTheme.colorScheme.error)
+            }
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items(
                     items = listaUsuarios,
-                    key = { it.correo }
+                    key = { it.id }
                 ) { usuario ->
                     Box(modifier = Modifier.animateItem()) {
                         UsuarioItemCard(
                             usuario = usuario,
-                            mostrarBotonEliminar = rolActivo == TipoUsuario.JEFATURA,
+                            mostrarBotonEliminar = rolActivo == TipoUsuario.JEFATURA &&
+                                    usuario.id != usuarioLogueado?.id,
+                            eliminacionHabilitada = !viewModel.cargandoOperacion,
                             onEliminarClick = {
-                                viewModel.eliminarUsuario(usuario, rolDelEjecutor = rolActivo)
-                                Toast.makeText(context, "Usuario ${usuario.nombre} eliminado", Toast.LENGTH_SHORT).show()
+                                viewModel.eliminarUsuario(usuario, rolDelEjecutor = rolActivo) { exito, mensaje ->
+                                    if (exito) {
+                                        hacerVibrarEliminacion(context)
+                                        reproducirSonidoEliminacion(context)
+                                    }
+                                    Toast.makeText(context, mensaje, Toast.LENGTH_SHORT).show()
+                                }
                             }
                         )
                     }
@@ -279,26 +288,9 @@ fun UsuarioScreen(
 fun UsuarioItemCard(
     usuario: Usuario,
     mostrarBotonEliminar: Boolean,
+    eliminacionHabilitada: Boolean = true,
     onEliminarClick: () -> Unit
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var isDeleting by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (isDeleting) 1.2f else 1f,
-        animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
-        label = "scale_break"
-    )
-    val rotation by animateFloatAsState(
-        targetValue = if (isDeleting) 25f else 0f,
-        animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
-        label = "rotation_break"
-    )
-    val alpha by animateFloatAsState(
-        targetValue = if (isDeleting) 0f else 1f,
-        animationSpec = tween(durationMillis = 300, delayMillis = 50),
-        label = "alpha_break"
-    )
     val colorBadge = when (usuario.rol) {
         TipoUsuario.OPERARIO -> Color(0xFF1976D2)
         TipoUsuario.SUPERVISOR -> Color(0xFFED6C02)
@@ -306,10 +298,7 @@ fun UsuarioItemCard(
     }
     Card(
         modifier = Modifier
-            .fillMaxWidth()
-            .scale(scale)
-            .rotate(rotation)
-            .alpha(alpha),
+            .fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
@@ -337,18 +326,10 @@ fun UsuarioItemCard(
                     )
                 }
                 if (mostrarBotonEliminar) {
-                    IconButton(onClick = {
-                        if (!isDeleting) {
-                            isDeleting = true
-// Activas y en color normal gracias a las funciones de abajo
-                            hacerVibrarEliminacion(context)
-                            reproducirSonidoEliminacion(context)
-                            scope.launch {
-                                delay(350)
-                                onEliminarClick()
-                            }
-                        }
-                    }) {
+                    IconButton(
+                        onClick = onEliminarClick,
+                        enabled = eliminacionHabilitada
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Eliminar usuario",
