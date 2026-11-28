@@ -92,7 +92,7 @@ fun HistorialSensoresScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
 
                                 Text(
-                                    text = "🟢 Actual: 🌡️ ${galponConMediciones.galpon.temperatura}°C | 💧 ${galponConMediciones.galpon.humedad}%",
+                                    text = "${when (galponConMediciones.galpon.estadoGalpon.name) { "CRITICO" -> "🔴"; "ADVERTENCIA" -> "🟠"; else -> "🟢" }} Actual: 🌡️ ${galponConMediciones.galpon.temperatura}°C | 💧 ${galponConMediciones.galpon.humedad}%",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -120,7 +120,7 @@ fun HistorialSensoresScreen(
                                         color = MaterialTheme.colorScheme.outline
                                     )
                                 } else {
-                                    val ultimasMediciones = galponConMediciones.historialMediciones.takeLast(5).reversed()
+                                    val ultimasMediciones = galponConMediciones.historialMediciones.reversed()
                                     for (medicion in ultimasMediciones) {
                                         Row(
                                             modifier = Modifier

@@ -120,7 +120,7 @@ fun GalponesScreen(
         ) {
             if (rolUsuario == TipoUsuario.JEFATURA) {
                 Text(
-                    text = "Registrar Nuevo Galpón (Jefatura)",
+                    text = if (editandoId == null) "Registrar Nuevo Galpón (Jefatura)" else "Editar nombre del galpón",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -140,33 +140,38 @@ fun GalponesScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedTextField(
-                        value = temperatura,
-                        onValueChange = {
-                            temperatura = it
-                            mensajeError = null
-                        },
-                        label = { Text("Temp (°C)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                        singleLine = true
-                    )
+                if (editandoId == null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            value = temperatura,
+                            onValueChange = {
+                                temperatura = it
+                                mensajeError = null
+                            },
+                            label = { Text("Temp (°C)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
 
-                    OutlinedTextField(
-                        value = humedad,
-                        onValueChange = {
-                            humedad = it
-                            mensajeError = null
-                        },
-                        label = { Text("Humedad (%)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                        singleLine = true
-                    )
+                        OutlinedTextField(
+                            value = humedad,
+                            onValueChange = {
+                                humedad = it
+                                mensajeError = null
+                            },
+                            label = { Text("Humedad (%)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                    }
+
+                } else {
+                    Text("Para cambiar temperatura y humedad, utiliza Medir.")
                 }
 
                 if (mensajeError != null) {
@@ -185,10 +190,11 @@ fun GalponesScreen(
                         viewModel.guardarGalpon(editandoId, nombreGalpon, temperatura, humedad, granjaId) { exito, mensaje ->
                             if (exito) {
                                 val tempDouble = temperatura.replace(',', '.').toDoubleOrNull() ?: 0.0
-                                if (tempDouble > 35.0) {
+                                if (editandoId == null && tempDouble > 35.0) {
                                     hacerVibrarDispositivo(context)
                                     dispararNotificacionAlerta(context, nombreGalpon, tempDouble)
                                 }
+                                Toast.makeText(context, mensaje, Toast.LENGTH_LONG).show()
                                 nombreGalpon = ""
                                 temperatura = ""
                                 humedad = ""
@@ -266,8 +272,8 @@ fun GalponesScreen(
                                 galpon = galponConMediciones.galpon,
                                 rolUsuario = rolUsuario,
                                 onVerHistorialClick = {
-                                    viewModel.establecerGranjaActiva("")
-                                    onNavegarAHistorial()
+                                    galponSeleccionadoParaHistorial = galponConMediciones
+                                    viewModel.recargar()
                                 },
                                 onMedirClick = {
                                     galponSeleccionadoParaMedicion = galponConMediciones.galpon
@@ -354,7 +360,7 @@ fun GalponesScreen(
     // 2. DIÁLOGO PARA VER HISTORIAL DE MEDICIONES
     if (galponSeleccionadoParaHistorial != null) {
         val galponActual = galponSeleccionadoParaHistorial!!.galpon
-        val historial = galponSeleccionadoParaHistorial!!.historialMediciones
+        val historial = listaGalpones.firstOrNull { it.galpon.id == galponActual.id }?.historialMediciones.orEmpty()
 
         AlertDialog(
             onDismissRequest = { galponSeleccionadoParaHistorial = null },

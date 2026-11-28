@@ -77,6 +77,8 @@ class GalponesViewModel : ViewModel() {
         }
     }
 
+    private class MedicionInicialPendiente : RuntimeException()
+
     private fun operar(resultado: (Boolean, String) -> Unit, accion: suspend () -> retrofit2.Response<*>) {
         if (_ocupado.value) return
         _ocupado.value = true
@@ -86,6 +88,7 @@ class GalponesViewModel : ViewModel() {
                 if (r.isSuccessful) { recargar(); resultado(true, "Operación realizada correctamente") }
                 else resultado(false, "No se pudo guardar: HTTP ${r.code()}")
             } catch (e: CancellationException) { throw e }
+            catch (_: MedicionInicialPendiente) { recargar(); resultado(true, "Galpón creado, pero falta registrar la medición inicial con Medir") }
             catch (_: Exception) { resultado(false, "Error de conexión con el servidor") }
             finally { _ocupado.value = false }
         }
@@ -101,8 +104,34 @@ class GalponesViewModel : ViewModel() {
             resultado(false, "Completa los campos; humedad entre 0 y 100"); return
         }
         operar(resultado) {
-            if (id == null) repository.crearGalpon(granjaId, nombre.trim(), t, h)
-            else repository.actualizarGalpon(id, granjaId, nombre.trim(), t, h)
+            if (id == null) {
+                val creada = repository.crearGalpon(granjaId, nombre.trim(), t, h)
+                if (creada.isSuccessful) {
+                    val galpon = creada.body()
+                    if (galpon == null) {
+                        recargar()
+                        throw IllegalStateException("Respuesta de creación vacía")
+                    }
+                    val inicial = try {
+                        medicionApi.registrar(MedicionRequest(galpon.idGalpon, t, h))
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { null }
+                    if (inicial?.isSuccessful != true) {
+                        recargar()
+                        // El galpón ya existe; no repetir la creación.
+                        throw MedicionInicialPendiente()
+                    }
+                }
+                creada
+            } else {
+                val actual = repository.buscarGalpon(id)
+                if (!actual.isSuccessful || actual.body() == null) {
+                    actual
+                } else {
+                    val g = actual.body()!!
+                    repository.actualizarGalpon(id, g.idGranja, nombre.trim(), g.temperatura, g.humedad)
+                }
+            }
         }
     }
     fun eliminarGalpon(id: String, resultado: (Boolean, String) -> Unit) = operar(resultado) { repository.eliminarGalpon(id) }
