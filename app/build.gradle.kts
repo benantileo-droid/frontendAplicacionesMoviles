@@ -1,11 +1,11 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
 }
 
 android {
     namespace = "com.example.ataprial"
+
     compileSdk {
         version = release(37)
     }
@@ -39,6 +39,8 @@ android {
 }
 
 dependencies {
+
+    // Dependencias principales
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
@@ -47,11 +49,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation(libs.androidx.adapters)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-
-    // Room
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
 
     // Retrofit y OkHttp
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

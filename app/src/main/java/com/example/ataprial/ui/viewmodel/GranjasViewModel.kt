@@ -4,9 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.ataprial.data.dao.GranjaDao
 import com.example.ataprial.data.model.Granja
 import com.example.ataprial.data.remote.dto.GranjaResponse
 import com.example.ataprial.data.repository.GranjaRepository
@@ -115,13 +113,3 @@ class GranjasViewModel(
     }
 }
 
-// Compatibilidad temporal con AppNavigation: ya no se usa el DAO.
-class GranjasViewModelFactory(@Suppress("UNUSED_PARAMETER") granjaDao: GranjaDao) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(GranjasViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return GranjasViewModel() as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class")
-    }
-}

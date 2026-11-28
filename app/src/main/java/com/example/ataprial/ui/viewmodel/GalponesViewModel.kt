@@ -1,10 +1,7 @@
 package com.example.ataprial.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.ataprial.data.dao.GalponDao
-import com.example.ataprial.data.dao.MedicionGalponDao
 import com.example.ataprial.data.model.*
 import com.example.ataprial.data.remote.*
 import com.example.ataprial.data.repository.GalponRepository
@@ -412,30 +409,5 @@ class GalponesViewModel(
                 MedicionRequest(galpon.id, t, h)
             )
         }
-    }
-}
-
-class GalponesViewModelFactory(
-    galponDao: GalponDao,
-    medicionGalponDao: MedicionGalponDao
-) : ViewModelProvider.Factory {
-
-    override fun <T : ViewModel> create(
-        modelClass: Class<T>
-    ): T {
-
-        if (
-            modelClass.isAssignableFrom(
-                GalponesViewModel::class.java
-            )
-        ) {
-
-            @Suppress("UNCHECKED_CAST")
-            return GalponesViewModel() as T
-        }
-
-        throw IllegalArgumentException(
-            "Unknown ViewModel class"
-        )
     }
 }
