@@ -8,10 +8,9 @@ import com.example.ataprial.data.remote.dto.UsuarioRequest
 import com.example.ataprial.data.remote.dto.UsuarioResponse
 import com.example.ataprial.data.session.SessionManager
 
-class UsuarioRepository {
-
-    private val api = RetrofitClient.usuarios
-        .create(UsuarioApi::class.java)
+class UsuarioRepository(
+    private val api: UsuarioApi = RetrofitClient.usuarios.create(UsuarioApi::class.java)
+) {
 
     // INICIAR SESION
 

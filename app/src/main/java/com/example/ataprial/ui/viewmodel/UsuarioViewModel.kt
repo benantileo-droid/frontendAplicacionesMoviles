@@ -1,10 +1,9 @@
 package com.example.ataprial.ui.viewmodel
 
-import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
 import com.example.ataprial.data.model.TipoUsuario
@@ -24,10 +23,12 @@ import kotlinx.coroutines.launch
 
 import java.io.IOException
 
-class UsuarioViewModel(application: Application) :
-    AndroidViewModel(application) {
-
-    private val repository = UsuarioRepository()
+class UsuarioViewModel(
+    private val repository: UsuarioRepository = UsuarioRepository(),
+    private val correoValido: (String) -> Boolean = {
+        android.util.Patterns.EMAIL_ADDRESS.matcher(it).matches()
+    }
+) : ViewModel() {
 
     private val _usuarioLogueado =
         MutableStateFlow<Usuario?>(null)
@@ -117,8 +118,7 @@ class UsuarioViewModel(application: Application) :
             },
 
             correo = if (
-                !android.util.Patterns.EMAIL_ADDRESS
-                    .matcher(actual.correo.trim()).matches()
+                !correoValido(actual.correo.trim())
                 || actual.correo.length > 150
             ) "Correo inválido" else null,
 

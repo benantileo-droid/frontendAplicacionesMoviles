@@ -4,10 +4,10 @@ import com.example.ataprial.data.remote.GalponApi
 import com.example.ataprial.data.remote.RetrofitClient
 import com.example.ataprial.data.remote.dto.GalponRequest
 
-class GalponRepository {
-
-    private val api = RetrofitClient.galpones
-        .create(GalponApi::class.java)
+class GalponRepository(
+    private val api: GalponApi =
+        RetrofitClient.galpones.create(GalponApi::class.java)
+) {
 
     suspend fun listarGalpones(
         idGranja: String? = null

@@ -16,8 +16,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import retrofit2.Response
 
-class GranjasViewModel : ViewModel() {
-    private val repository = GranjaRepository()
+class GranjasViewModel(
+    private val repository: GranjaRepository = GranjaRepository()
+) : ViewModel() {
     private val _granjas = MutableStateFlow<List<Granja>>(emptyList())
     val granjas = _granjas.asStateFlow()
 

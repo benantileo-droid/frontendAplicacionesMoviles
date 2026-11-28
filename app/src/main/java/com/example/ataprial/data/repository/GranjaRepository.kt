@@ -4,10 +4,9 @@ import com.example.ataprial.data.remote.GranjaApi
 import com.example.ataprial.data.remote.RetrofitClient
 import com.example.ataprial.data.remote.dto.GranjaRequest
 
-class GranjaRepository {
-
-    private val api = RetrofitClient.granjas
-        .create(GranjaApi::class.java)
+class GranjaRepository(
+    private val api: GranjaApi = RetrofitClient.granjas.create(GranjaApi::class.java)
+) {
 
     suspend fun listarGranjas() =
         api.listarGranjas()
