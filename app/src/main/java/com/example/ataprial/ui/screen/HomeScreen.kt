@@ -1,6 +1,12 @@
 package com.example.ataprial.ui.screen
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Cloud
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ataprial.ui.viewmodel.ClimaViewModel
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Sensors
@@ -23,9 +29,10 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         Text(
             text = "Sistema Ataprial",
@@ -41,7 +48,11 @@ fun HomeScreen(
             modifier = Modifier.padding(top = 4.dp, bottom = 32.dp)
         )
 
-        // OPCIÓN 1: Gestión de Usuarios (
+        TarjetaClima()
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // OPCIÓN 1: Gestión de Usuarios
         OpcionHomeCard(
             titulo = "Gestión de Usuarios",
             descripcion = "Crear y administrar cuentas con roles",
@@ -118,6 +129,71 @@ fun OpcionHomeCard(
                     color = MaterialTheme.colorScheme.outline
                 )
             }
+        }
+    }
+}
+
+@Composable
+fun TarjetaClima(climaViewModel: ClimaViewModel = viewModel()) {
+    val clima = climaViewModel.clima
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Condiciones meteorológicas", fontWeight = FontWeight.Bold)
+                    Text("Melipilla, Chile · Exterior", style = MaterialTheme.typography.bodySmall)
+                }
+                IconButton(
+                    onClick = { climaViewModel.cargarClima() },
+                    enabled = !climaViewModel.cargando
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar clima")
+                }
+            }
+            if (climaViewModel.cargando) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+            climaViewModel.error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+                if (clima != null) Text("Se muestra la última consulta disponible.")
+                TextButton(onClick = { climaViewModel.cargarClima() }, enabled = !climaViewModel.cargando) {
+                    Text("Reintentar")
+                }
+            }
+            if (clima != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Cloud, contentDescription = null, modifier = Modifier.size(42.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("${clima.temperatura} °C", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text(climaViewModel.describirClima(clima.codigoClima))
+                    }
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("${clima.humedad}%", fontWeight = FontWeight.Bold)
+                        Text("Humedad exterior", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("${clima.velocidadViento} km/h", fontWeight = FontWeight.Bold)
+                        Text("Viento", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Lectura: ${clima.time.replace('T', ' ')}", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Fuente: Open-Meteo", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
