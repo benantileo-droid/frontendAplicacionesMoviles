@@ -57,6 +57,9 @@ fun GalponesScreen(
 ) {
     val context = LocalContext.current
     val listaGalpones by viewModel.galpones.collectAsState()
+    val ocupado by viewModel.ocupado.collectAsState()
+    val errorServidor by viewModel.error.collectAsState()
+    var editandoId by remember { mutableStateOf<String?>(null) }
 
     var nombreGalpon by remember { mutableStateOf("") }
     var temperatura by remember { mutableStateOf("") }
@@ -179,26 +182,26 @@ fun GalponesScreen(
 
                 Button(
                     onClick = {
-                        val exito = viewModel.agregarGalpon(nombreGalpon, temperatura, humedad, granjaId)
-                        if (exito) {
-                            val tempDouble = temperatura.toDoubleOrNull() ?: 0.0
-
-                            if (tempDouble > 35.0) {
-                                hacerVibrarDispositivo(context)
-                                dispararNotificacionAlerta(context, nombreGalpon, tempDouble)
-                            }
-
-                            nombreGalpon = ""
-                            temperatura = ""
-                            humedad = ""
-                            mensajeError = null
-                        } else {
-                            mensajeError = "Completa el nombre, temperatura y humedad válidos."
+                        viewModel.guardarGalpon(editandoId, nombreGalpon, temperatura, humedad, granjaId) { exito, mensaje ->
+                            if (exito) {
+                                val tempDouble = temperatura.replace(',', '.').toDoubleOrNull() ?: 0.0
+                                if (tempDouble > 35.0) {
+                                    hacerVibrarDispositivo(context)
+                                    dispararNotificacionAlerta(context, nombreGalpon, tempDouble)
+                                }
+                                nombreGalpon = ""
+                                temperatura = ""
+                                humedad = ""
+                                editandoId = null
+                                mensajeError = null
+                            } else mensajeError = mensaje
                         }
                     },
+                    enabled = !ocupado,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Guardar Galpón")
+                ) { Text(if (editandoId == null) "Guardar Galpón" else "Actualizar Galpón") }
+                if (editandoId != null) {
+                    TextButton(onClick = { editandoId = null; nombreGalpon = ""; temperatura = ""; humedad = "" }) { Text("Cancelar edición") }
                 }
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
@@ -234,6 +237,8 @@ fun GalponesScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            errorServidor?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = { viewModel.recargar() }, enabled = !ocupado) { Text("Actualizar listado") }
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -269,9 +274,19 @@ fun GalponesScreen(
                                     nuevaTempInput = ""
                                     nuevaHumInput = ""
                                 },
+                                onEditarClick = {
+                                    val g = galponConMediciones.galpon
+                                    editandoId = g.id
+                                    nombreGalpon = g.nombreGalpon
+                                    temperatura = g.temperatura.toString()
+                                    humedad = g.humedad.toString()
+                                },
+                                ocupado = ocupado,
                                 onEliminarClick = { idEliminar ->
-                                    viewModel.eliminarGalpon(idEliminar)
-                                    Toast.makeText(context, "Galpón ${galponConMediciones.galpon.nombreGalpon} eliminado", Toast.LENGTH_SHORT).show()
+                                    viewModel.eliminarGalpon(idEliminar) { exito, mensaje ->
+                                        if (exito) hacerVibrarDispositivo(context)
+                                        Toast.makeText(context, mensaje, Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             )
                         }
@@ -311,19 +326,19 @@ fun GalponesScreen(
                 Button(
                     onClick = {
                         val galpon = galponSeleccionadoParaMedicion!!
-                        val exito = viewModel.registrarMedicion(galpon, nuevaTempInput, nuevaHumInput)
-                        if (exito) {
-                            val tempVal = nuevaTempInput.toDoubleOrNull() ?: 0.0
-                            if (tempVal > 35.0) {
-                                hacerVibrarDispositivo(context)
-                                dispararNotificacionAlerta(context, galpon.nombreGalpon, tempVal)
-                            }
-                            mensajeConfirmacion = "✅ Medición actualizada en ${galpon.nombreGalpon}"
-                        } else {
-                            Toast.makeText(context, "Valores inválidos", Toast.LENGTH_SHORT).show()
+                        viewModel.registrarMedicion(galpon, nuevaTempInput, nuevaHumInput) { exito, mensaje ->
+                            if (exito) {
+                                val tempVal = nuevaTempInput.replace(',', '.').toDoubleOrNull() ?: 0.0
+                                if (tempVal > 35.0) {
+                                    hacerVibrarDispositivo(context)
+                                    dispararNotificacionAlerta(context, galpon.nombreGalpon, tempVal)
+                                }
+                                mensajeConfirmacion = "Medición actualizada en ${galpon.nombreGalpon}"
+                                galponSeleccionadoParaMedicion = null
+                            } else Toast.makeText(context, mensaje, Toast.LENGTH_SHORT).show()
                         }
-                        galponSeleccionadoParaMedicion = null
-                    }
+                    },
+                    enabled = !ocupado
                 ) {
                     Text("Guardar")
                 }
@@ -418,7 +433,9 @@ fun GalponItemCard(
     rolUsuario: TipoUsuario,
     onVerHistorialClick: () -> Unit,
     onMedirClick: () -> Unit,
-    onEliminarClick: (String) -> Unit
+    onEliminarClick: (String) -> Unit,
+    onEditarClick: () -> Unit = {},
+    ocupado: Boolean = false
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -483,16 +500,8 @@ fun GalponItemCard(
 
                     if (rolUsuario == TipoUsuario.JEFATURA) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        IconButton(onClick = {
-                            if (!isDeleting) {
-                                isDeleting = true
-                                hacerVibrarDispositivo(context)
-                                scope.launch {
-                                    kotlinx.coroutines.delay(350)
-                                    onEliminarClick(galpon.id)
-                                }
-                            }
-                        }) {
+                        TextButton(onClick = onEditarClick, enabled = !ocupado) { Text("Editar") }
+                        IconButton(onClick = { onEliminarClick(galpon.id) }, enabled = !ocupado) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = "Eliminar galpón",
@@ -527,6 +536,7 @@ fun GalponItemCard(
             ) {
                 Button(
                     onClick = onMedirClick,
+                    enabled = !ocupado,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                 ) {

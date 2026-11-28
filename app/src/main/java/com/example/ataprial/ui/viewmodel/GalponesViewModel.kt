@@ -1,152 +1,125 @@
 package com.example.ataprial.ui.viewmodel
 
-
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.ataprial.data.dao.GalponDao
 import com.example.ataprial.data.dao.MedicionGalponDao
-import com.example.ataprial.data.model.EstadoGalpon
-import com.example.ataprial.data.model.Galpon
-import com.example.ataprial.data.model.GalponConMediciones
-import com.example.ataprial.data.model.MedicionGalpon
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.example.ataprial.data.model.*
+import com.example.ataprial.data.remote.*
+import com.example.ataprial.data.repository.GalponRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Date
-import java.util.UUID
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
-class GalponesViewModel(
-    private val galponDao: GalponDao,
-    private val medicionGalponDao: MedicionGalponDao
-) : ViewModel() {
+class GalponesViewModel : ViewModel() {
+    private val repository = GalponRepository()
+    private val medicionApi = RetrofitClient.medicion.create(MedicionApi::class.java)
+    private var granjaActiva = ""
+    private var carga: Job? = null
+    private val _galpones = MutableStateFlow<List<GalponConMediciones>>(emptyList())
+    val galpones = _galpones.asStateFlow()
+    private val _error = MutableStateFlow<String?>(null)
+    val error = _error.asStateFlow()
+    private val _ocupado = MutableStateFlow(false)
+    val ocupado = _ocupado.asStateFlow()
 
-    private val idGranjaActiva = MutableStateFlow("")
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val galpones: StateFlow<List<GalponConMediciones>> = idGranjaActiva
-        .flatMapLatest { id ->
-            if (id.isBlank()) {
-                // 👈 Si no hay granja seleccionada (como al entrar desde Monitoreo), trae TODOS los galpones
-                galponDao.obtenerTodosLosGalponesConMediciones()
-            } else {
-                galponDao.obtenerGalponesConMedicionesPorGranja(id)
-            }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
-    // Configura el filtro actual de la pantalla apenas entras a una granja
     fun establecerGranjaActiva(granjaId: String) {
-        idGranjaActiva.value = granjaId
+        granjaActiva = granjaId
+        _galpones.value = emptyList()
+        recargar()
     }
 
-    fun agregarGalpon(
-        nombre: String,
-        tempStr: String,
-        humidityStr: String,
-        granjaId: String
-    ): Boolean {
-        val temp = tempStr.toDoubleOrNull()
-        val hum = humidityStr.toDoubleOrNull()
-
-        if (nombre.isBlank() || temp == null || hum == null || granjaId.isBlank()) {
-            return false
-        }
-
-        val estado = when {
-            temp > 35.0 -> EstadoGalpon.CRITICO
-            temp > 30.0 -> EstadoGalpon.ADVERTENCIA
-            else -> EstadoGalpon.NORMAL
-        }
-
-        val nuevoGalpon = Galpon(
-            id = UUID.randomUUID().toString(),
-            granjaId = granjaId.trim(),
-            nombreGalpon = nombre.trim(),
-            temperatura = temp,
-            humedad = hum,
-            estadoGalpon = estado,
-            fechaActualizacion = Date(),
-            alertasActivas = temp > 30.0
-        )
-
-        viewModelScope.launch {
-            galponDao.insertarGalpon(nuevoGalpon)
-        }
-
-        return true
+    private fun fecha(texto: String?): Date {
+        if (texto == null) return Date(0)
+        return try {
+            val limpio = texto.replace(Regex("\\.\\d+Z$"), "Z")
+            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }.parse(limpio) ?: Date(0)
+        } catch (_: Exception) { Date(0) }
     }
 
-    fun eliminarGalpon(id: String) {
-        viewModelScope.launch {
-            galponDao.eliminarGalpon(id)
+    fun recargar() {
+        carga?.cancel()
+        val filtro = granjaActiva
+        carga = viewModelScope.launch {
+            try {
+                _error.value = null
+                val respuesta = repository.listarGalpones(filtro.takeIf { it.isNotBlank() })
+                if (!respuesta.isSuccessful) { _error.value = "Error al listar: ${respuesta.code()}"; return@launch }
+                val lista = respuesta.body().orEmpty().map { dto ->
+                    GalponConMediciones(Galpon(dto.idGalpon, dto.idGranja, dto.nombreGalpon,
+                        dto.temperatura, dto.humedad, EstadoGalpon.valueOf(dto.estadoGalpon),
+                        fecha(dto.fechaActualizacion), dto.alertasActivas), emptyList())
+                }
+                _galpones.value = lista
+                try {
+                    val historial = medicionApi.listar()
+                    if (!historial.isSuccessful) { _error.value = "Historial no disponible: ${historial.code()}"; return@launch }
+                    val porGalpon = historial.body().orEmpty().groupBy { it.idGalpon }
+                    _galpones.value = lista.map { item ->
+                        item.copy(historialMediciones = porGalpon[item.galpon.id].orEmpty().sortedBy { fecha(it.fechaHora) }.map {
+                            MedicionGalpon(it.idMedicion, it.idGalpon, it.temperatura, it.humedad,
+                                SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(fecha(it.fechaHora)))
+                        })
+                    }
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { _error.value = "Historial no disponible" }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { _error.value = "No se pudieron cargar los galpones" }
         }
     }
 
-    // 🌡️ Función unificada: Registra en la tabla de historial Y actualiza el estado actual del galpón
-    fun registrarMedicion(galpon: Galpon, nuevaTempStr: String, nuevaHumStr: String): Boolean {
-        val temp = nuevaTempStr.toDoubleOrNull()
-        val hum = nuevaHumStr.toDoubleOrNull()
-
-        if (temp == null || hum == null) return false
-
-        val nuevoEstado = when {
-            temp > 35.0 -> EstadoGalpon.CRITICO
-            temp > 30.0 -> EstadoGalpon.ADVERTENCIA
-            else -> EstadoGalpon.NORMAL
-        }
-
-        // 1. Instancia del historial
-        val nuevaMedicion = MedicionGalpon(
-            galponId = galpon.id,
-            temperatura = temp,
-            humedad = hum
-        )
-
-        // 2. Entidad del galpón actualizada
-        val galponActualizado = galpon.copy(
-            temperatura = temp,
-            humedad = hum,
-            estadoGalpon = nuevoEstado,
-            fechaActualizacion = Date(),
-            alertasActivas = temp > 30.0
-        )
-
+    private fun operar(resultado: (Boolean, String) -> Unit, accion: suspend () -> retrofit2.Response<*>) {
+        if (_ocupado.value) return
+        _ocupado.value = true
         viewModelScope.launch {
             try {
-                println("=== INTENTANDO INSERTAR MEDICIÓN ===")
-
-            // Guarda la nueva medición en el historial
-            medicionGalponDao.insertarMedicion(nuevaMedicion)
-            println("=== MEDICIÓN INSERTADA CON ÉXITO: ${nuevaMedicion.id} ===")
-            // Actualiza los valores actuales del galpón
-            galponDao.insertarGalpon(galponActualizado)
-        } catch (e: Exception) {
-            println("=== ERROR AL INSERTAR EN ROOM: ${e.message} ===")
-            e.printStackTrace()
+                val r = accion()
+                if (r.isSuccessful) { recargar(); resultado(true, "Operación realizada correctamente") }
+                else resultado(false, "No se pudo guardar: HTTP ${r.code()}")
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { resultado(false, "Error de conexión con el servidor") }
+            finally { _ocupado.value = false }
         }
     }
 
-        return true
+    fun agregarGalpon(nombre: String, tempStr: String, humidityStr: String, granjaId: String, resultado: (Boolean, String) -> Unit) {
+        guardarGalpon(null, nombre, tempStr, humidityStr, granjaId, resultado)
+    }
+    fun guardarGalpon(id: String?, nombre: String, tempStr: String, humidityStr: String, granjaId: String, resultado: (Boolean, String) -> Unit) {
+        val t = tempStr.replace(',', '.').toDoubleOrNull()
+        val h = humidityStr.replace(',', '.').toDoubleOrNull()
+        if (nombre.isBlank() || nombre.length > 255 || granjaId.isBlank() || t == null || !t.isFinite() || h == null || h !in 0.0..100.0) {
+            resultado(false, "Completa los campos; humedad entre 0 y 100"); return
+        }
+        operar(resultado) {
+            if (id == null) repository.crearGalpon(granjaId, nombre.trim(), t, h)
+            else repository.actualizarGalpon(id, granjaId, nombre.trim(), t, h)
+        }
+    }
+    fun eliminarGalpon(id: String, resultado: (Boolean, String) -> Unit) = operar(resultado) { repository.eliminarGalpon(id) }
+    fun registrarMedicion(galpon: Galpon, nuevaTempStr: String, nuevaHumStr: String, resultado: (Boolean, String) -> Unit) {
+        val t = nuevaTempStr.replace(',', '.').toDoubleOrNull()
+        val h = nuevaHumStr.replace(',', '.').toDoubleOrNull()
+        if (t == null || !t.isFinite() || h == null || h !in 0.0..100.0) { resultado(false, "Valores inválidos"); return }
+        operar(resultado) { medicionApi.registrar(MedicionRequest(galpon.id, t, h)) }
     }
 }
 
-class GalponesViewModelFactory(
-    private val galponDao: GalponDao,
-    private val medicionGalponDao: MedicionGalponDao
-) : ViewModelProvider.Factory {
+// Conserva la firma de la fábrica utilizada por AppNavigation.
+class GalponesViewModelFactory(galponDao: GalponDao, medicionGalponDao: MedicionGalponDao) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(GalponesViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return GalponesViewModel(galponDao, medicionGalponDao) as T
+            return GalponesViewModel() as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }
