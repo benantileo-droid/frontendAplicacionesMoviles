@@ -119,6 +119,32 @@ Sitio oficial:
 https://open-meteo.com/
 
 La API externa utiliza un cliente Retrofit independiente y no recibe el token JWT de los microservicios propios.
+### Endpoint de Open-Meteo
+
+- Método HTTP: GET
+- URL base: https://api.open-meteo.com/
+- Endpoint: /v1/forecast
+
+| Parámetro | Valor |
+|---|---|
+| latitude | -33.69 |
+| longitude | -71.21 |
+| current | temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code |
+| timezone | America/Santiago |
+
+Ejemplo de solicitud:
+
+```http
+GET https://api.open-meteo.com/v1/forecast?latitude=-33.69&longitude=-71.21&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=America/Santiago
+```
+
+La información obtenida corresponde a las condiciones
+meteorológicas de Melipilla y se visualiza en la pantalla
+principal de la aplicación.
+
+La conexión se realiza mediante Retrofit y OkHttp,
+utilizando un cliente independiente de los microservicios
+propios, sin enviar el token JWT a la API externa.
 
 ## Seguridad
 
