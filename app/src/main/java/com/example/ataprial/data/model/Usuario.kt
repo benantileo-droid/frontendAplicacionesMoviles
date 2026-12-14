@@ -3,7 +3,8 @@ package com.example.ataprial.data.model
 enum class TipoUsuario {
     OPERARIO,
     SUPERVISOR,
-    JEFATURA
+    JEFATURA,
+    VISOR
 }
 
 data class Usuario(

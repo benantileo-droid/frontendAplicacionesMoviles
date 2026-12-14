@@ -23,6 +23,8 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit
 ) {
     var claveVisible by remember { mutableStateOf(false) }
+    var recuperar by remember { mutableStateOf(false) }
+    if (recuperar) RecuperarDialog(cerrar = { recuperar = false })
 
     Column(
         modifier = Modifier
@@ -99,6 +101,8 @@ fun LoginScreen(
             Text("Ingresar")
         }
         Spacer(modifier = Modifier.height(16.dp))
+
+        TextButton(onClick = { recuperar = true }) { Text("¿Olvidaste tu contraseña?") }
 
         // 💡 NUEVO BOTÓN: Crear cuenta alternativa
         TextButton(

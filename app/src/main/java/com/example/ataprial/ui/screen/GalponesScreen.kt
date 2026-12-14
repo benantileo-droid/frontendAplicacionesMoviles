@@ -118,7 +118,7 @@ fun GalponesScreen(
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
-            if (rolUsuario == TipoUsuario.JEFATURA) {
+            if (rolUsuario == TipoUsuario.JEFATURA || (rolUsuario == TipoUsuario.SUPERVISOR && editandoId != null)) {
                 Text(
                     text = if (editandoId == null) "Registrar Nuevo Galpón (Jefatura)" else "Editar nombre del galpón",
                     style = MaterialTheme.typography.titleMedium,
@@ -504,9 +504,11 @@ fun GalponItemCard(
                         )
                     }
 
-                    if (rolUsuario == TipoUsuario.JEFATURA) {
+                    if (rolUsuario == TipoUsuario.JEFATURA || rolUsuario == TipoUsuario.SUPERVISOR) {
                         Spacer(modifier = Modifier.width(8.dp))
                         TextButton(onClick = onEditarClick, enabled = !ocupado) { Text("Editar") }
+                    }
+                    if (rolUsuario == TipoUsuario.JEFATURA) {
                         IconButton(onClick = { onEliminarClick(galpon.id) }, enabled = !ocupado) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
@@ -542,7 +544,7 @@ fun GalponItemCard(
             ) {
                 Button(
                     onClick = onMedirClick,
-                    enabled = !ocupado,
+                    enabled = !ocupado && rolUsuario != TipoUsuario.VISOR,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                 ) {
@@ -552,7 +554,7 @@ fun GalponItemCard(
                 }
 
                 // Botón de historial visible tanto para Operarios como para Supervisores
-                if (rolUsuario == TipoUsuario.OPERARIO || rolUsuario == TipoUsuario.SUPERVISOR || rolUsuario == TipoUsuario.JEFATURA) {
+                if (rolUsuario in TipoUsuario.entries) {
                     OutlinedButton(
                         onClick = {
                             isPressed = true

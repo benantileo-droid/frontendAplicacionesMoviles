@@ -8,6 +8,8 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -46,6 +48,14 @@ fun UsuarioScreen(
 
     var menuExpandido by remember { mutableStateOf(false) }
     var claveVisible by remember { mutableStateOf(false) }
+    var perfil by remember { mutableStateOf(false) }
+    var nota by remember { mutableStateOf(false) }
+    var codigo by remember { mutableStateOf(false) }
+    usuarioLogueado?.let { usuario ->
+        if (perfil) PerfilDialog(usuario, { perfil = false }, { viewModel.cerrarSesion(onCerrarSesion) })
+        if (nota) NotaDialog(usuario, { nota = false })
+        if (codigo && usuario.rol == TipoUsuario.JEFATURA) GenerarCodigoDialog({ codigo = false })
+    }
 
 
     LaunchedEffect(usuarioLogueado) {
@@ -60,6 +70,7 @@ fun UsuarioScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
         // ENCABEZADO SUPERIOR
@@ -114,6 +125,16 @@ fun UsuarioScreen(
         }
 
         HorizontalDivider(modifier = Modifier.padding(bottom = 16.dp))
+
+        if (usuarioLogueado != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { perfil = true }) { Text("Mi perfil") }
+                TextButton(onClick = { nota = true }) { Text("Nota local") }
+            }
+            if (rolActivo == TipoUsuario.JEFATURA) {
+                TextButton(onClick = { codigo = true }) { Text("Generar código de recuperación") }
+            }
+        }
 
         // FORMULARIO DE CREACIÓN / REGISTRO
         if (rolActivo == TipoUsuario.JEFATURA || ocultarFiltroOSesion) {
@@ -256,7 +277,7 @@ fun UsuarioScreen(
             }
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().heightIn(max = 500.dp)
             ) {
                 items(
                     items = listaUsuarios,
@@ -295,6 +316,7 @@ fun UsuarioItemCard(
         TipoUsuario.OPERARIO -> Color(0xFF1976D2)
         TipoUsuario.SUPERVISOR -> Color(0xFFED6C02)
         TipoUsuario.JEFATURA -> Color(0xFF2E7D32)
+        TipoUsuario.VISOR -> Color(0xFF9C27B0)
     }
     Card(
         modifier = Modifier

@@ -1,3 +1,5 @@
+> **Actualización EFT — código pendiente de compilación completa.** Las capturas y referencias de APK de la entrega previa son evidencia histórica, no validación de esta versión. Consultar [ACTUALIZACION_EFT.md](ACTUALIZACION_EFT.md) para probar las funcionalidades nuevas y regenerar el APK.
+
 # ATAPRIAL - Aplicación Móvil
 
 Aplicación Android para la administración de granjas avícolas y el monitoreo de las condiciones ambientales de sus galpones.
@@ -140,6 +142,7 @@ El sistema utiliza autenticación mediante JWT y tres roles de usuario:
 - JEFATURA
 - SUPERVISOR
 - OPERARIO
+- VISOR (consulta de granjas, galpones e historial; sin escritura de datos de monitoreo)
 
 Las funcionalidades disponibles dependen del rol autenticado.
 
@@ -321,7 +324,7 @@ Las comunicaciones HTTP locales permiten conectar el emulador con el backend. Pa
 La aplicación ATAPRIAL dispone de un APK firmado,
 listo para instalar y ejecutar en Android.
 
-[Descargar APK firmado](entrega/app-release.apk)
+APK de la versión EFT pendiente de regeneración y validación en Android Studio.
 
 ## Proyecto académico
 
