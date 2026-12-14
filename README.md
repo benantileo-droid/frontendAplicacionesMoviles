@@ -1,110 +1,128 @@
-﻿> **ActualizaciÃ³n EFT â€” cÃ³digo pendiente de compilaciÃ³n completa.** Las capturas y referencias de APK de la entrega previa son evidencia histÃ³rica, no validaciÃ³n de esta versiÃ³n. Consultar [ACTUALIZACION_EFT.md](ACTUALIZACION_EFT.md) para consultar las funcionalidades nuevas y las instrucciones de ejecución.
+# ATAPRIAL - Aplicación Móvil
 
-# ATAPRIAL - AplicaciÃ³n MÃ³vil
+Aplicación Android para la administración de granjas avícolas y el monitoreo de las condiciones ambientales de sus galpones.
 
-AplicaciÃ³n Android para la administraciÃ³n de granjas avÃ­colas y el monitoreo de las condiciones ambientales de sus galpones.
+**Versión EFT:** aplicación compilada, probada y validada mediante pruebas unitarias, pruebas instrumentadas y ejecución del APK firmado.
+
 ## Integrantes
 
-- BenjamÃ­n Antileo Pozo
+- Benjamín Antileo Pozo
 - Matias Caro Bustos
 
 ## Asignatura
 
-- Desarrollo de Aplicaciones MÃ³viles (DSY1105)
-- Duoc UC
-- EvaluaciÃ³n Parcial 4
+- Desarrollo de Aplicaciones Móviles (DSY1105).
+- Duoc UC.
+- Evaluación Final Transversal (EFT).
 
-## DescripciÃ³n
+## Descripción
 
-ATAPRIAL permite consultar y administrar informaciÃ³n de granjas, galpones, usuarios y mediciones ambientales mediante una interfaz desarrollada con Jetpack Compose.
+ATAPRIAL permite consultar y administrar información de granjas, galpones, usuarios y mediciones ambientales mediante una interfaz desarrollada con Jetpack Compose.
 
-La aplicaciÃ³n se comunica con un backend compuesto por cuatro microservicios REST y una API externa de informaciÃ³n meteorolÃ³gica.
+La aplicación se comunica con cuatro microservicios REST y una API externa de información meteorológica. También incorpora almacenamiento local mediante SQLite.
 
-## TecnologÃ­as utilizadas
+## Tecnologías utilizadas
 
-- Kotlin
-- Android Studio
-- Jetpack Compose
-- Material Design 3
-- Arquitectura MVVM
-- ViewModel
-- StateFlow
-- Kotlin Coroutines
-- Navigation Compose
-- Retrofit
-- OkHttp
-- Gson
-- JWT
-- Open-Meteo API
-- JUnit
-- MockWebServer
-- Git y GitHub
+- Kotlin.
+- Android Studio.
+- Jetpack Compose.
+- Material Design 3.
+- Arquitectura MVVM.
+- ViewModel.
+- StateFlow.
+- Kotlin Coroutines.
+- Navigation Compose.
+- Retrofit.
+- OkHttp.
+- Gson.
+- SQLite.
+- JWT.
+- Open-Meteo API.
+- JUnit.
+- MockWebServer.
+- Git y GitHub.
 
 ## Funcionalidades
 
 - Registro de usuarios.
-- Inicio y cierre de sesiÃ³n.
-- AutenticaciÃ³n mediante JWT.
-- GestiÃ³n de usuarios segÃºn roles.
-- AdministraciÃ³n de granjas.
-- AdministraciÃ³n de galpones.
+- Inicio y cierre de sesión.
+- Autenticación mediante JWT.
+- Gestión de usuarios con cuatro roles diferenciados.
+- Modificación del perfil personal.
+- Recuperación de contraseña mediante código temporal.
+- Creación, consulta, modificación y eliminación de notas personales mediante almacenamiento local.
+- Administración de granjas.
+- Administración de galpones.
 - Registro de temperatura y humedad.
-- VisualizaciÃ³n de alertas ambientales.
+- Visualización de alertas ambientales.
+- Notificaciones y vibración.
 - Historial individual y general de mediciones.
-- Consulta de informaciÃ³n meteorolÃ³gica externa.
+- Consulta de información meteorológica externa.
 
 ## Arquitectura MVVM
 
-El proyecto utiliza el patrÃ³n Model-View-ViewModel para separar la interfaz de usuario, la lÃ³gica de negocio y el acceso a datos.
+El proyecto utiliza el patrón Model-View-ViewModel para separar la interfaz de usuario, la lógica de negocio y el acceso a datos.
 
 ```mermaid
 flowchart TD
-    A[Interfaz Jetpack Compose]
-    A --> B[ViewModel]
+    A[Interfaz Jetpack Compose] --> B[ViewModel]
     B --> C[Repository]
     C --> D[Retrofit y OkHttp]
     D --> E[Microservicios Spring Boot]
     E --> F[(MariaDB)]
-    B --> G[Open-Meteo API]
+    C --> G[Open-Meteo API]
+    C --> H[NotaDao]
+    H --> I[(SQLite)]
 ```
 
-## OrganizaciÃ³n del proyecto
+## Organización del proyecto
 
 ```text
 com.example.ataprial
-â”œâ”€â”€ data
-â”‚   â”œâ”€â”€ dto
-â”‚   â”œâ”€â”€ model
-â”‚   â”œâ”€â”€ remote
-â”‚   â”œâ”€â”€ repository
-â”‚   â””â”€â”€ session
-â”œâ”€â”€ ui
-â”‚   â”œâ”€â”€ navigation
-â”‚   â”œâ”€â”€ screen
-â”‚   â”œâ”€â”€ theme
-â”‚   â””â”€â”€ viewmodel
-â””â”€â”€ MainActivity.kt
+├── data
+│   ├── local
+│   ├── model
+│   ├── remote
+│   │   └── dto
+│   ├── repository
+│   └── session
+├── ui
+│   ├── navigation
+│   ├── screen
+│   ├── theme
+│   └── viewmodel
+└── MainActivity.kt
 ```
 
 ### Capas principales
 
-- Model: representaciÃ³n de las entidades del sistema.
-- DTO: transferencia de informaciÃ³n entre la aplicaciÃ³n y el backend.
+- Model: representación de las entidades del sistema.
+- DTO: transferencia de información entre la aplicación y el backend.
 - Remote: interfaces y clientes HTTP.
-- Repository: acceso a los microservicios.
-- Session: administraciÃ³n del token JWT.
-- ViewModel: gestiÃ³n del estado, validaciones y lÃ³gica de negocio.
+- Repository: acceso a microservicios y almacenamiento local.
+- Local: persistencia de notas mediante SQLite y DAO.
+- Session: administración del token JWT.
+- ViewModel: gestión del estado, validaciones y lógica de negocio.
 - Screen: interfaz de usuario.
-- Navigation: navegaciÃ³n entre pantallas.
+- Navigation: navegación entre pantallas.
 
-## IntegraciÃ³n con microservicios
+## Integración con microservicios
 
-| Microservicio | DirecciÃ³n desde el emulador |
+| Microservicio | Dirección desde el emulador |
 |---|---|
 | Usuarios | http://10.0.2.2:8081 |
 | Granjas | http://10.0.2.2:8082 |
 | Galpones | http://10.0.2.2:8083 |
-| MediciÃ³n | http://10.0.2.2:8084 |
+| Medición | http://10.0.2.2:8084 |
+
+### Rutas principales
+
+| Microservicio | Ruta base |
+|---|---|
+| Usuarios | /api/usuarios |
+| Granjas | /api/granjas |
+| Galpones | /api/v1/galpon |
+| Medición | /api/v1/medicion |
 
 Retrofit y OkHttp permiten consumir los endpoints REST.
 
@@ -112,53 +130,67 @@ AuthInterceptor incorpora el token JWT en las solicitudes protegidas.
 
 La persistencia de usuarios, granjas, galpones y mediciones se realiza mediante los microservicios y MariaDB.
 
+La documentación completa de endpoints se encuentra disponible mediante Swagger en cada microservicio.
+
+## Almacenamiento local
+
+La aplicación utiliza SQLite para almacenar notas personales de los usuarios.
+
+La implementación separa el acceso a datos mediante NotaDao, NotaRepository y NotaViewModel.
+
+Las notas permanecen almacenadas después de cerrar y volver a abrir la aplicación.
+
+Esta funcionalidad fue validada mediante ejecución manual y pruebas instrumentadas en el emulador.
+
+## Recursos nativos
+
+La aplicación utiliza notificaciones y vibración para informar sobre condiciones ambientales que requieren atención.
+
+Las funcionalidades nativas permiten complementar la visualización de alertas ambientales.
+
 ## API externa
 
-La aplicaciÃ³n consume Open-Meteo para consultar informaciÃ³n meteorolÃ³gica de Melipilla.
+La aplicación consume Open-Meteo para consultar información meteorológica de Melipilla.
 
-Sitio oficial:
+- Sitio oficial: https://open-meteo.com/
+- Método HTTP: GET.
+- URL base: https://api.open-meteo.com/
+- Endpoint: /v1/forecast.
 
-https://open-meteo.com/
+La información meteorológica se visualiza en la pantalla principal de la aplicación.
 
 La API externa utiliza un cliente Retrofit independiente y no recibe el token JWT de los microservicios propios.
-### Endpoint de Open-Meteo
 
-- MÃ©todo HTTP: GET
-- URL base: https://api.open-meteo.com/
-- Endpoint: /v1/forecast
+## Seguridad y roles
 
-La informaciÃ³n obtenida corresponde a las condiciones
-meteorolÃ³gicas de Melipilla y se visualiza en la pantalla
-principal de la aplicaciÃ³n.
+El sistema utiliza autenticación mediante JWT y cuatro roles diferenciados.
 
-La conexiÃ³n se realiza mediante Retrofit y OkHttp,
-utilizando un cliente independiente de los microservicios
-propios, sin enviar el token JWT a la API externa.
-
-## Seguridad
-
-El sistema utiliza autenticaciÃ³n mediante JWT y cuatro roles de usuario:
-
-- JEFATURA
-- SUPERVISOR
-- OPERARIO
-- VISOR (consulta de granjas, galpones e historial; sin escritura de datos de monitoreo)
+| Rol | Responsabilidades principales |
+|---|---|
+| JEFATURA | Administración general del sistema y gestión de usuarios. |
+| SUPERVISOR | Supervisión y modificación de galpones existentes. |
+| OPERARIO | Registro de mediciones y consulta de información autorizada. |
+| VISOR | Consulta de granjas, galpones e historial, sin modificación de datos de monitoreo. |
 
 Las funcionalidades disponibles dependen del rol autenticado.
 
-La autorizaciÃ³n de las solicitudes tambiÃ©n se valida desde el backend.
+La autorización de las solicitudes también se valida desde el backend.
 
-## Requisitos tÃ©cnicos
+Se incorpora modificación del perfil personal y recuperación de contraseña mediante códigos temporales.
+
+Las claves privadas, contraseñas y archivos de firma no deben publicarse en el repositorio.
+
+## Requisitos técnicos
 
 - Android Studio.
-- SDK de Android 37 para compilaciÃ³n.
-- Android API 24 o superior para instalaciÃ³n.
+- SDK de Android 37 para compilación.
+- Android API 24 o superior para instalación.
 - Target SDK 36.
 - Emulador oficial de Android.
-- Backend ATAPRIAL configurado y ejecutÃ¡ndose.
-- ConexiÃ³n a Internet para consultar Open-Meteo.
+- Backend ATAPRIAL configurado y ejecutándose.
+- Conexión a Internet para consultar Open-Meteo.
 
-## InstalaciÃ³n y ejecuciÃ³n
+## Instalación y ejecución
 
 ### 1. Clonar el repositorio
 
@@ -168,13 +200,13 @@ git clone https://github.com/benantileo-droid/frontendAplicacionesMoviles.git
 
 ### 2. Configurar el backend
 
-Clonar y configurar el siguiente repositorio:
+Clonar el repositorio:
 
 https://github.com/MatiCaroB/BackendAplicacionesMoviles
 
-Seguir las instrucciones de su README.
+Seguir las instrucciones de configuración de su README.
 
-Iniciar MariaDB y los cuatro microservicios.
+Iniciar MariaDB y los cuatro microservicios, utilizando los archivos de configuración privada correspondientes.
 
 ### 3. Abrir el proyecto
 
@@ -184,70 +216,86 @@ Iniciar MariaDB y los cuatro microservicios.
 4. Sincronizar las dependencias de Gradle.
 5. Configurar el SDK solicitado si es necesario.
 
-### 4. Ejecutar la aplicaciÃ³n
+### 4. Ejecutar la aplicación
 
 1. Iniciar el emulador.
-2. Seleccionar el mÃ³dulo app.
+2. Seleccionar el módulo app.
 3. Presionar Run.
-4. Iniciar sesiÃ³n con un usuario registrado en el backend.
+4. Iniciar sesión con un usuario registrado en el backend.
 
-El host 10.0.2.2 permite que el emulador acceda a los servicios ejecutados en el computador anfitriÃ³n.
+El host 10.0.2.2 permite que el emulador acceda a los servicios ejecutados en el computador anfitrión.
 
 No es necesario modificar las direcciones IP al ejecutar el proyecto en otro computador mediante el emulador oficial, siempre que los microservicios mantengan sus puertos.
 
-## Pruebas unitarias
+## Pruebas automatizadas
 
-Se implementaron 123 pruebas automatizadas mediante JUnit, Kotlin Coroutines Test y MockWebServer.
+Se implementaron pruebas mediante JUnit, Kotlin Coroutines Test, MockWebServer y pruebas instrumentadas de Android.
 
 Las pruebas incluyen:
 
-- ValidaciÃ³n de formularios.
-- AutenticaciÃ³n y gestiÃ³n de sesiÃ³n.
+- Validación de formularios.
+- Autenticación y gestión de sesión.
 - Interceptores HTTP.
 - Consumo de microservicios.
 - Manejo de errores.
-- GestiÃ³n de granjas.
-- GestiÃ³n de galpones.
+- Gestión de granjas.
+- Gestión de galpones.
 - Historial de mediciones.
-- Consumo de informaciÃ³n meteorolÃ³gica.
-- LÃ³gica de ViewModels y Repository.
+- Consumo de información meteorológica.
+- Lógica de ViewModels y repositorios.
+- Modificación de perfil.
+- Recuperación de contraseña.
+- Persistencia local mediante SQLite.
 
-### Resultados
+### Resultados EFT
 
-| Indicador | Resultado |
-|---|---:|
-| Pruebas ejecutadas | 123 |
-| Pruebas aprobadas | 123 |
-| Pruebas fallidas | 0 |
+Resultados obtenidos el 14 de diciembre de 2026.
 
-### Cobertura de cÃ³digo
+| Tipo de prueba | Ejecutadas | Aprobadas | Fallidas |
+|---|---:|---:|---:|
+| Unitarias | 141 | 141 | 0 |
+| Instrumentadas | 2 | 2 | 0 |
+| Total | 143 | 143 | 0 |
 
-Resultados obtenidos antes de la limpieza final del cÃ³digo obsoleto de Room:
+### Cobertura de código Android
 
-| Componente | Cobertura de lÃ­neas |
-|---|---:|
-| ViewModels | 88% |
-| Repository | 84% |
-| Model | 97% |
-| DTO | 93% |
-| Session | 100% |
-| AplicaciÃ³n completa | 24% |
+| Componente | Líneas cubiertas | Cobertura |
+|---|---:|---:|
+| ViewModels | 428/491 | 87,2 % |
+| Repositorios | 46/61 | 75,4 % |
+| Modelos | 42/46 | 91,3 % |
+| DTO | 46/49 | 93,9 % |
+| Sesión | 4/4 | 100 % |
+| Remote | 31/47 | 66 % |
+| ViewModels y repositorios combinados | 474/552 | 85,87 % |
+| Aplicación completa | 597/1862 | 32,1 % |
 
-Los porcentajes de ViewModel y Repository corresponden a las capas principales de lÃ³gica evaluadas.
+La cobertura combinada de ViewModels y repositorios representa las dos capas principales de lógica evaluadas y supera el objetivo del 80 %.
 
-La cobertura global incluye las pantallas y otros componentes que no fueron cubiertos por las pruebas unitarias.
+La cobertura global incluye pantallas, navegación, temas y otros componentes no cubiertos por estas pruebas unitarias.
 
-Las 123 pruebas se ejecutaron nuevamente despuÃ©s de la eliminaciÃ³n de Room y KSP, obteniendo resultados satisfactorios.
+Los resultados de las pruebas instrumentadas de SQLite se registran por separado y no están incorporados en este informe de cobertura.
 
-### Ejecutar las pruebas
+### Cobertura de los microservicios
+
+| Microservicio | Capa Service | Cobertura global |
+|---|---:|---:|
+| Usuarios | 98,2 % | 85,9 % |
+| Granjas | 100 % | 89 % |
+| Galpones | 80 % | 71,8 % |
+| Medición | 100 % | 95,1 % |
+
+La cobertura combinada de líneas de las capas Service es de 95,22 % (199 de 209 líneas).
+
+### Ejecutar las pruebas unitarias
 
 Desde Android Studio:
 
-1. Abrir el paquete com.example.ataprial (test).
+1. Abrir el paquete com.example.ataprial de pruebas.
 2. Seleccionar Run Tests.
 3. Seleccionar Run with Coverage para consultar la cobertura.
 
-TambiÃ©n pueden ejecutarse mediante Gradle en Windows:
+También pueden ejecutarse mediante Gradle en Windows:
 
 ```powershell
 .\gradlew.bat testDebugUnitTest
@@ -255,45 +303,57 @@ TambiÃ©n pueden ejecutarse mediante Gradle en Windows:
 
 Las pruebas unitarias no necesitan los microservicios activos.
 
+### Ejecutar las pruebas instrumentadas
+
+Con el emulador de Android encendido:
+
+```powershell
+.\gradlew.bat connectedDebugAndroidTest
+```
+
 ## APK firmado
 
-Se generÃ³ una versiÃ³n release firmada de la aplicaciÃ³n:
+Se generó y validó una versión release firmada de la aplicación.
 
-- Archivo: app-release.apk
-- VersiÃ³n: 1.0
-- Version code: 1
-- Application ID: com.example.ataprial
-- Alias de firma: ataprial
+- Archivo: app-release.apk.
+- Versión: 1.0.
+- Version code: 1.
+- Application ID: com.example.ataprial.
+- Alias de firma: ataprial.
 
-### InstalaciÃ³n del APK
+### Configuración de firma
+
+El proyecto incorpora una configuración de firma mediante Gradle y un archivo keystore.properties.example como referencia.
+
+El archivo JKS y sus contraseñas se mantienen fuera del repositorio por seguridad.
+
+### Instalación del APK
 
 1. Iniciar el emulador de Android.
-2. Desinstalar la versiÃ³n debug si estÃ¡ instalada.
+2. Desinstalar la versión debug si está instalada con una firma diferente. Esto eliminará los datos locales de esa instalación.
 3. Arrastrar el APK firmado hacia el emulador.
 4. Iniciar los cuatro microservicios y MariaDB.
-5. Abrir la aplicaciÃ³n.
+5. Abrir la aplicación e iniciar sesión.
 
-El APK estÃ¡ configurado para un entorno local mediante el emulador oficial de Android.
+El APK está configurado para un entorno local mediante el emulador oficial de Android.
 
-Para utilizarlo en un dispositivo fÃ­sico se requiere configurar una direcciÃ³n accesible del backend y generar nuevamente el APK.
-
-El archivo JKS y sus contraseÃ±as se mantienen fuera del repositorio por seguridad.
+Para utilizarlo en un dispositivo físico se requiere configurar una dirección accesible del backend y generar nuevamente el APK.
 
 ## Consideraciones
 
-El proyecto fue desarrollado para un entorno acadÃ©mico.
+El proyecto fue desarrollado para un entorno académico.
 
-Las comunicaciones HTTP locales permiten conectar el emulador con el backend. Para un entorno productivo se recomienda utilizar HTTPS y una configuraciÃ³n segura de infraestructura.
+Las comunicaciones HTTP locales permiten conectar el emulador con el backend. Para un entorno productivo se recomienda utilizar HTTPS y una configuración segura de infraestructura.
 
 ## Evidencias del proyecto
 
-### APK firmado y llave JKS
+### APK firmado
 
-![APK firmado y JKS](evidencias/apk-firmado.png)
+![APK firmado](evidencias/apk-firmado.png)
 
 ### Pruebas unitarias de Android
 
-![123 pruebas aprobadas](evidencias/pruebas-android.png)
+![Pruebas unitarias Android](evidencias/pruebas-android.png)
 
 ### Cobertura de Android
 
@@ -311,24 +371,24 @@ Las comunicaciones HTTP locales permiten conectar el emulador con el backend. Pa
 
 ![Galpones](evidencias/cobertura-galpones.png)
 
-### Cobertura del microservicio de MediciÃ³n
+### Cobertura del microservicio de Medición
 
-![Medicion](evidencias/cobertura-medicion.png)
+![Medición](evidencias/cobertura-medicion.png)
 
-### PlanificaciÃ³n y trabajo colaborativo
+### Planificación y trabajo colaborativo
 
 ![Tablero Trello](evidencias/trello.png)
 
-## Descarga de la aplicaciÃ³n
+## Descarga de la aplicación
 
-La aplicaciÃ³n ATAPRIAL dispone de un APK firmado,
-listo para instalar y ejecutar en Android.
+[Descargar APK firmado de ATAPRIAL](entrega/app-release.apk)
 
-APK de la versiÃ³n EFT pendiente de regeneraciÃ³n y validaciÃ³n en Android Studio.
+## Documentación adicional
 
-## Proyecto acadÃ©mico
+[Actualización de funcionalidades EFT](ACTUALIZACION_EFT.md)
 
-ATAPRIAL - Desarrollo de Aplicaciones MÃ³viles.
+## Proyecto académico
+
+ATAPRIAL - Desarrollo de Aplicaciones Móviles.
 
 Duoc UC.
-
